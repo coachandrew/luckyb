@@ -1,0 +1,291 @@
+{
+  "entities": {
+    "LocalizedText": {
+      "title": "LocalizedText",
+      "description": "Tri-lingual text object containing English, Traditional Chinese, and Simplified Chinese.",
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "zhHK": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "zhCN": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        }
+      },
+      "required": ["en", "zhHK", "zhCN"]
+    },
+    "SiteSection": {
+      "title": "SiteSection",
+      "description": "Editable tri-lingual CMS section for homepage hero, about us, services, facilities, contact info, and legal policies.",
+      "type": "object",
+      "properties": {
+        "sectionKey": {
+          "type": "string",
+          "enum": ["hero", "about", "services", "facilities", "contact", "legal"],
+          "maxLength": 32
+        },
+        "title": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "subtitle": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "body": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "highlights": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "meta": {
+          "type": "object",
+          "description": "Structured metadata such as phone, fax, email, or image URL."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["sectionKey", "title", "subtitle", "body", "updatedAt", "updatedBy"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product item with tri-lingual copy, category, ODM/OBM new flag, and technical specifications.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "category": {
+          "type": "string",
+          "enum": ["aerogo-helmets", "toys", "foam-products", "furniture-parts"]
+        },
+        "isNew": {
+          "type": "boolean"
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "draft"]
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "name": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "summary": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "description": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "specs": {
+          "type": "object",
+          "description": "Technical specs: material, dimensions, certifications, moq"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["sku", "category", "isNew", "isFeatured", "status", "sortOrder", "imageUrl", "name", "summary", "description", "specs", "updatedAt", "updatedBy"]
+    },
+    "NewsItem": {
+      "title": "NewsItem",
+      "description": "Tri-lingual corporate milestone or exhibition news update.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "summary": {
+          "type": "object",
+          "$ref": "#/entities/LocalizedText"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["date", "published", "title", "summary", "updatedAt", "updatedBy"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Customer or OEM quote inquiry submitted via the storefront contact form.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "productSku": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "zh-HK", "zh-CN"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "email", "message", "language", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin UID entry managed by the owner.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["email", "role", "addedAt", "addedBy"]
+    },
+    "AdminEmail": {
+      "title": "AdminEmail",
+      "description": "Pre-approved verified admin email allowlist document keyed by lowercase email.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["email", "role", "addedAt", "addedBy"]
+    }
+  },
+  "firestore": {
+    "/siteContent/{sectionId}": {
+      "schema": {
+        "$ref": "#/entities/SiteSection"
+      },
+      "description": "Stores editable tri-lingual website sections (hero, about, services, facilities, contact, legal)."
+    },
+    "/products/{productId}": {
+      "schema": {
+        "$ref": "#/entities/Product"
+      },
+      "description": "Stores catalog products across Aerogo Helmets, Toys, Foam Products, and Furniture Parts."
+    },
+    "/news/{newsId}": {
+      "schema": {
+        "$ref": "#/entities/NewsItem"
+      },
+      "description": "Stores tri-lingual corporate news and event updates."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/Inquiry"
+      },
+      "description": "Stores customer OEM/ODM inquiries (PII restricted to verified admins)."
+    },
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Stores UID-keyed admin privileges."
+    },
+    "/adminEmails/{emailId}": {
+      "schema": {
+        "$ref": "#/entities/AdminEmail"
+      },
+      "description": "Stores email-keyed pre-approved admin privileges (requires verified email token)."
+    }
+  }
+}

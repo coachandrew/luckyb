@@ -1,0 +1,6 @@
+{
+  "name": "Lucky Bell — Tri-Lingual Catalog & CMS",
+  "description": "Tri-lingual corporate website, product catalog, and admin content management system for Lucky Bell Plastic Factory Limited.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

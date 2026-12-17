@@ -1,0 +1,232 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(email) {
+      return email is string && email.size() >= 3 && email.size() <= 160 && email.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        (request.auth.token.email is string && request.auth.token.email.lower() == 'andrew@fencing.org.hk') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email is string && exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email.lower())))
+      );
+    }
+
+    function isValidLocalizedText(obj, maxLen) {
+      return obj is map
+        && obj.keys().hasAll(['en', 'zhHK', 'zhCN'])
+        && obj.keys().hasOnly(['en', 'zhHK', 'zhCN'])
+        && obj.en is string && obj.en.size() <= maxLen
+        && obj.zhHK is string && obj.zhHK.size() <= maxLen
+        && obj.zhCN is string && obj.zhCN.size() <= maxLen;
+    }
+
+    function isValidSiteMeta(meta) {
+      return meta is map
+        && meta.keys().hasOnly(['phone', 'fax', 'email', 'addressEn', 'addressZhHK', 'addressZhCN', 'heroImageUrl', 'labImageUrl', 'establishedYear'])
+        && (!('phone' in meta) || (meta.phone is string && meta.phone.size() <= 120))
+        && (!('fax' in meta) || (meta.fax is string && meta.fax.size() <= 120))
+        && (!('email' in meta) || (meta.email is string && meta.email.size() <= 160))
+        && (!('addressEn' in meta) || (meta.addressEn is string && meta.addressEn.size() <= 300))
+        && (!('addressZhHK' in meta) || (meta.addressZhHK is string && meta.addressZhHK.size() <= 300))
+        && (!('addressZhCN' in meta) || (meta.addressZhCN is string && meta.addressZhCN.size() <= 300))
+        && (!('heroImageUrl' in meta) || (meta.heroImageUrl is string && meta.heroImageUrl.size() <= 512))
+        && (!('labImageUrl' in meta) || (meta.labImageUrl is string && meta.labImageUrl.size() <= 512))
+        && (!('establishedYear' in meta) || (meta.establishedYear is string && meta.establishedYear.size() <= 20));
+    }
+
+    function isValidSiteSection(data) {
+      return data.keys().hasAll(['sectionKey', 'title', 'subtitle', 'body', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['sectionKey', 'title', 'subtitle', 'body', 'highlights', 'meta', 'updatedAt', 'updatedBy'])
+        && data.sectionKey is string && data.sectionKey in ['hero', 'about', 'services', 'facilities', 'contact', 'legal']
+        && isValidLocalizedText(data.title, 240)
+        && isValidLocalizedText(data.subtitle, 500)
+        && isValidLocalizedText(data.body, 4000)
+        && (!('highlights' in data) || isValidLocalizedText(data.highlights, 2000))
+        && (!('meta' in data) || isValidSiteMeta(data.meta))
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidSpecs(specs) {
+      return specs is map
+        && specs.keys().hasAll(['material', 'dimensions', 'certifications', 'moq'])
+        && specs.keys().hasOnly(['material', 'dimensions', 'certifications', 'moq'])
+        && specs.material is string && specs.material.size() <= 160
+        && specs.dimensions is string && specs.dimensions.size() <= 160
+        && specs.certifications is string && specs.certifications.size() <= 200
+        && specs.moq is string && specs.moq.size() <= 120;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['sku', 'category', 'isNew', 'isFeatured', 'status', 'sortOrder', 'imageUrl', 'name', 'summary', 'description', 'specs', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['sku', 'category', 'isNew', 'isFeatured', 'status', 'sortOrder', 'imageUrl', 'name', 'summary', 'description', 'specs', 'updatedAt', 'updatedBy'])
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64
+        && data.category is string && data.category in ['aerogo-helmets', 'toys', 'foam-products', 'furniture-parts']
+        && data.isNew is bool
+        && data.isFeatured is bool
+        && data.status is string && data.status in ['active', 'draft']
+        && (data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0 && data.sortOrder <= 100000
+        && data.imageUrl is string && data.imageUrl.size() <= 512
+        && isValidLocalizedText(data.name, 160)
+        && isValidLocalizedText(data.summary, 400)
+        && isValidLocalizedText(data.description, 2500)
+        && isValidSpecs(data.specs)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidNewsItem(data) {
+      return data.keys().hasAll(['date', 'published', 'title', 'summary', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['date', 'published', 'title', 'summary', 'updatedAt', 'updatedBy'])
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.published is bool
+        && isValidLocalizedText(data.title, 200)
+        && isValidLocalizedText(data.summary, 1500)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'message', 'language', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'company', 'email', 'phone', 'productSku', 'message', 'language', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('company' in data) || (data.company is string && data.company.size() <= 160))
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 64))
+        && (!('productSku' in data) || (data.productSku is string && data.productSku.size() <= 64))
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.language is string && data.language in ['en', 'zh-HK', 'zh-CN']
+        && data.status is string && data.status in ['new', 'reviewed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role', 'addedAt', 'addedBy'])
+        && data.keys().hasOnly(['email', 'role', 'addedAt', 'addedBy'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role == 'admin'
+        && data.addedAt is timestamp
+        && data.addedBy is string && data.addedBy == request.auth.uid && data.addedBy.size() <= 128;
+    }
+
+    // 1. Public tri-lingual CMS sections (Hero, About Us, Services, Facilities, Contact, Legal)
+    match /siteContent/{sectionId} {
+      allow get: if isValidId(sectionId);
+      allow list: if true;
+      allow create: if isValidId(sectionId)
+        && isValidSiteSection(incoming())
+        && incoming().sectionKey == sectionId
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(sectionId)
+        && isValidSiteSection(incoming())
+        && incoming().sectionKey == existing().sectionKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'body', 'highlights', 'meta', 'updatedAt', 'updatedBy'])
+        && isAdmin();
+      allow delete: if isValidId(sectionId) && isAdmin();
+    }
+
+    // 2. Product Catalog (publicly readable active items; admin manages all)
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().status == 'active' || isAdmin());
+      allow list: if existing().status == 'active' || isAdmin();
+      allow create: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'category', 'isNew', 'isFeatured', 'status', 'sortOrder', 'imageUrl', 'name', 'summary', 'description', 'specs', 'updatedAt', 'updatedBy'])
+        && isAdmin();
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // 3. Company News & Milestones
+    match /news/{newsId} {
+      allow get: if isValidId(newsId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(newsId)
+        && isValidNewsItem(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(newsId)
+        && isValidNewsItem(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'published', 'title', 'summary', 'updatedAt', 'updatedBy'])
+        && isAdmin();
+      allow delete: if isValidId(newsId) && isAdmin();
+    }
+
+    // 4. Customer OEM Inquiries (PII isolated to admins for read/update/delete)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && isAdmin();
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // 5. Admin UID registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminRecord(incoming())
+        && incoming().addedAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 6. Admin pre-approved email allowlist
+    match /adminEmails/{emailId} {
+      allow get: if isValidEmailId(emailId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidEmailId(emailId)
+        && isValidAdminRecord(incoming())
+        && incoming().email == emailId
+        && incoming().addedAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidEmailId(emailId) && isAdmin();
+    }
+  }
+}
