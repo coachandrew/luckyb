@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { UILabels } from '../data/translations';
 import { pickLocalized, type Language, type SiteSection } from '../types';
+import type { PageRoute } from './HomePage';
 
 interface FooterProps {
   lang: Language;
   onChangeLang: (lang: Language) => void;
   labels: UILabels;
   legalSection: SiteSection;
+  onNavigate: (page: PageRoute) => void;
   onOpenAdmin: () => void;
 }
 
@@ -16,62 +18,97 @@ export function Footer({
   onChangeLang,
   labels,
   legalSection,
+  onNavigate,
   onOpenAdmin,
 }: FooterProps) {
   const [legalOpen, setLegalOpen] = useState(false);
 
+  const pageLinks: { page: PageRoute; label: string }[] = [
+    { page: 'catalog', label: labels.nav.catalog },
+    { page: 'about', label: labels.nav.about },
+    { page: 'services', label: labels.nav.services },
+    { page: 'facilities', label: labels.nav.facilities },
+    { page: 'contact', label: labels.nav.contact },
+  ];
+
   return (
     <footer className="bg-slate-900 text-slate-300 py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="text-sm font-display font-bold text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+          <a
+            href="#/"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('home');
+            }}
+            className="text-sm font-display font-bold text-white hover:text-amber-400 transition-colors"
+          >
             {labels.brandName}
-          </div>
-          <p className="text-xs text-slate-400">{labels.footer.copyright}</p>
+          </a>
+
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-5 text-xs">
+            {pageLinks.map((item) => (
+              <a
+                key={item.page}
+                href={`#/${item.page}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(item.page);
+                }}
+                className="text-slate-300 hover:text-white transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5 text-xs">
-          <div className="inline-flex items-center gap-2 text-slate-400">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <p className="text-xs text-slate-400">{labels.footer.copyright}</p>
+
+          <div className="flex flex-wrap items-center gap-5 text-xs">
+            <div className="inline-flex items-center gap-2 text-slate-400">
+              <button
+                type="button"
+                onClick={() => onChangeLang('en')}
+                className={`hover:text-white transition-colors ${lang === 'en' ? 'text-amber-400 font-semibold' : ''}`}
+              >
+                Eng
+              </button>
+              <span aria-hidden="true">/</span>
+              <button
+                type="button"
+                onClick={() => onChangeLang('zh-HK')}
+                className={`hover:text-white transition-colors ${lang === 'zh-HK' ? 'text-amber-400 font-semibold' : ''}`}
+              >
+                繁體
+              </button>
+              <span aria-hidden="true">/</span>
+              <button
+                type="button"
+                onClick={() => onChangeLang('zh-CN')}
+                className={`hover:text-white transition-colors ${lang === 'zh-CN' ? 'text-amber-400 font-semibold' : ''}`}
+              >
+                简体
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => onChangeLang('en')}
-              className={`hover:text-white transition-colors ${lang === 'en' ? 'text-amber-400 font-semibold' : ''}`}
+              onClick={() => setLegalOpen(true)}
+              className="hover:text-white transition-colors"
             >
-              Eng
+              {labels.footer.disclaimer} · {labels.footer.terms} · {labels.footer.privacy}
             </button>
-            <span aria-hidden="true">/</span>
+
             <button
               type="button"
-              onClick={() => onChangeLang('zh-HK')}
-              className={`hover:text-white transition-colors ${lang === 'zh-HK' ? 'text-amber-400 font-semibold' : ''}`}
+              onClick={onOpenAdmin}
+              className="text-amber-400 hover:text-amber-300 font-medium transition-colors"
             >
-              繁體
-            </button>
-            <span aria-hidden="true">/</span>
-            <button
-              type="button"
-              onClick={() => onChangeLang('zh-CN')}
-              className={`hover:text-white transition-colors ${lang === 'zh-CN' ? 'text-amber-400 font-semibold' : ''}`}
-            >
-              简体
+              {labels.footer.adminAccess}
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setLegalOpen(true)}
-            className="hover:text-white transition-colors"
-          >
-            {labels.footer.disclaimer} · {labels.footer.terms} · {labels.footer.privacy}
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="text-amber-400 hover:text-amber-300 font-medium transition-colors"
-          >
-            {labels.footer.adminAccess}
-          </button>
         </div>
       </div>
 

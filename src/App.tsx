@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
-import { AboutServicesSection } from './components/AboutServicesSection';
+import { AboutPage } from './components/AboutPage';
 import { AdminConsole } from './components/AdminConsole';
 import { CatalogSection, type CatalogFilter } from './components/CatalogSection';
 import { ContactSection } from './components/ContactSection';
 import { FacilitiesNewsSection } from './components/FacilitiesNewsSection';
 import { Footer } from './components/Footer';
-import { HeroSection } from './components/HeroSection';
+import { HomePage, type PageRoute } from './components/HomePage';
 import { Navbar } from './components/Navbar';
 import { ProductModal } from './components/ProductModal';
+import { ServicesPage } from './components/ServicesPage';
+import { UtilityBar } from './components/UtilityBar';
 import { DEFAULT_NEWS, DEFAULT_PRODUCTS, DEFAULT_SITE_SECTIONS } from './data/seedData';
 import { UI_LABELS } from './data/translations';
 import { auth, db, handleFirestoreError, OperationType, verifyUserIsAdmin } from './lib/firebase';
@@ -27,8 +29,23 @@ function getInitialLanguage(): Language {
   return 'en';
 }
 
+function parsePageFromHash(): PageRoute {
+  const clean = window.location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
+  if (
+    clean === 'catalog' ||
+    clean === 'about' ||
+    clean === 'services' ||
+    clean === 'facilities' ||
+    clean === 'contact'
+  ) {
+    return clean;
+  }
+  return 'home';
+}
+
 export default function App() {
   const [lang, setLang] = useState<Language>(getInitialLanguage);
+  const [activePage, setActivePage] = useState<PageRoute>(parsePageFromHash);
   const [searchQuery, setSearchQuery] = useState('');
   const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -60,6 +77,25 @@ export default function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  useEffect(() => {
+    const onHashChange = () => {
+      setActivePage(parsePageFromHash());
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigateTo = useCallback((page: PageRoute) => {
+    const nextHash = page === 'home' ? '#/' : `#/${page}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    } else {
+      setActivePage(page);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
   const refreshAdminStatus = useCallback(async (currentUser: User | null) => {
     const adminOk = await verifyUserIsAdmin(currentUser);
     setIsAdmin(adminOk);
@@ -76,7 +112,6 @@ export default function App() {
   }, [refreshAdminStatus]);
 
   const loadStorefrontData = useCallback(async () => {
-    // 1. Site content sections
     try {
       const siteSnap = await getDocs(query(collection(db, 'siteContent'), limit(20)));
       if (!siteSnap.empty) {
@@ -93,7 +128,6 @@ export default function App() {
       handleFirestoreError(err, OperationType.LIST, 'siteContent');
     }
 
-    // 2. Products (scoped to status == 'active' for public visitors, all for admins)
     try {
       const prodQuery = isAdmin
         ? query(collection(db, 'products'), limit(100))
@@ -111,7 +145,6 @@ export default function App() {
       handleFirestoreError(err, OperationType.LIST, 'products');
     }
 
-    // 3. News (scoped to published == true for public visitors, all for admins)
     try {
       const newsQuery = isAdmin
         ? query(collection(db, 'news'), limit(50))
@@ -135,14 +168,9 @@ export default function App() {
     void loadStorefrontData();
   }, [authReady, loadStorefrontData]);
 
-  function scrollToSection(id: string) {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  }
-
   function handleInquireForSku(sku: string) {
     setPrefilledSku(sku);
-    scrollToSection('contact');
+    navigateTo('contact');
   }
 
   const publicProducts = isAdmin
@@ -157,59 +185,93 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
       <Navbar
         labels={labels}
+        activePage={activePage}
+        onNavigate={navigateTo}
         isAdmin={isAdmin}
         onOpenAdmin={() => setAdminOpen(true)}
       />
 
+      <UtilityBar
+        lang={lang}
+        onChangeLang={handleChangeLang}
+        searchQuery={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          if (val.trim()) {
+            setCatalogFilter('all');
+          }
+        }}
+        onSearchSubmit={() => {
+          if (activePage !== 'catalog' && activePage !== 'facilities') {
+            navigateTo('catalog');
+          }
+        }}
+        labels={labels}
+      />
+
       <main className="flex-1">
-        <HeroSection
-          lang={lang}
-          onChangeLang={handleChangeLang}
-          searchQuery={searchQuery}
-          onSearchChange={(val) => {
-            setSearchQuery(val);
-            if (val.trim()) {
-              setCatalogFilter('all');
-            }
-          }}
-          heroSection={siteSections.hero}
-          labels={labels}
-          onExploreCatalog={() => scrollToSection('catalog')}
-          onRequestQuote={() => scrollToSection('contact')}
-        />
+        {activePage === 'home' && (
+          <HomePage
+            lang={lang}
+            labels={labels}
+            heroSection={siteSections.hero}
+            aboutSection={siteSections.about}
+            products={publicProducts}
+            newsItems={publicNews}
+            onNavigate={navigateTo}
+            onSelectProduct={setSelectedProduct}
+          />
+        )}
 
-        <CatalogSection
-          lang={lang}
-          labels={labels}
-          products={publicProducts}
-          filter={catalogFilter}
-          onFilterChange={setCatalogFilter}
-          searchQuery={searchQuery}
-          onResetSearch={() => setSearchQuery('')}
-          onSelectProduct={setSelectedProduct}
-        />
+        {activePage === 'catalog' && (
+          <CatalogSection
+            lang={lang}
+            labels={labels}
+            products={publicProducts}
+            filter={catalogFilter}
+            onFilterChange={setCatalogFilter}
+            searchQuery={searchQuery}
+            onResetSearch={() => setSearchQuery('')}
+            onSelectProduct={setSelectedProduct}
+          />
+        )}
 
-        <AboutServicesSection
-          lang={lang}
-          labels={labels}
-          aboutSection={siteSections.about}
-          servicesSection={siteSections.services}
-        />
+        {activePage === 'about' && (
+          <AboutPage
+            lang={lang}
+            labels={labels}
+            aboutSection={siteSections.about}
+            onNavigate={navigateTo}
+          />
+        )}
 
-        <FacilitiesNewsSection
-          lang={lang}
-          labels={labels}
-          facilitiesSection={siteSections.facilities}
-          newsItems={publicNews}
-          searchQuery={searchQuery}
-        />
+        {activePage === 'services' && (
+          <ServicesPage
+            lang={lang}
+            labels={labels}
+            servicesSection={siteSections.services}
+            onNavigate={navigateTo}
+          />
+        )}
 
-        <ContactSection
-          lang={lang}
-          labels={labels}
-          contactSection={siteSections.contact}
-          prefilledSku={prefilledSku}
-        />
+        {activePage === 'facilities' && (
+          <FacilitiesNewsSection
+            lang={lang}
+            labels={labels}
+            facilitiesSection={siteSections.facilities}
+            newsItems={publicNews}
+            searchQuery={searchQuery}
+          />
+        )}
+
+        {activePage === 'contact' && (
+          <ContactSection
+            lang={lang}
+            labels={labels}
+            contactSection={siteSections.contact}
+            prefilledSku={prefilledSku}
+          />
+        )}
       </main>
 
       <Footer
@@ -217,6 +279,7 @@ export default function App() {
         onChangeLang={handleChangeLang}
         labels={labels}
         legalSection={siteSections.legal}
+        onNavigate={navigateTo}
         onOpenAdmin={() => setAdminOpen(true)}
       />
 

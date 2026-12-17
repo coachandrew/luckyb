@@ -67,9 +67,9 @@ export function CatalogSection({
           <p className="text-xs font-semibold text-amber-700 mb-2">
             {labels.catalog.kicker}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 tracking-tight text-balance mb-3">
+          <h1 className="text-3xl sm:text-4xl font-display font-bold text-slate-900 tracking-tight text-balance mb-3">
             {labels.catalog.heading}
-          </h2>
+          </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             {labels.catalog.subtitle}
           </p>
