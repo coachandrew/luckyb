@@ -1,13 +1,18 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type User } from 'firebase/auth';
-import { doc, getDoc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
+import {
+  doc,
+  getDoc,
+  getDocFromServer,
+  getFirestore,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
-export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'andrew@fencing.org.hk';
@@ -92,7 +97,7 @@ export async function verifyUserIsAdmin(user: User | null): Promise<boolean> {
       return true;
     }
   } catch {
-    // Non-admins receive permission-denied on /admins/{uid}; continue to email check or return false
+    // Non-admins receive permission-denied on /admins/{uid}; continue to email check
   }
 
   if (emailLower) {
@@ -109,37 +114,87 @@ export async function verifyUserIsAdmin(user: User | null): Promise<boolean> {
   return false;
 }
 
-async function optimizeImageBlob(file: File): Promise<Blob> {
-  const maxDimension = 1400;
-  return new Promise((resolve) => {
+const mediaCache = new Map<string, string>();
+const pendingMediaFetches = new Map<string, Promise<string>>();
+
+export async function resolveMediaUrl(src: string): Promise<string> {
+  if (!src || !src.startsWith('media://')) {
+    return src;
+  }
+
+  const mediaId = src.slice('media://'.length).trim();
+  if (!mediaId) return '';
+
+  const cached = mediaCache.get(mediaId);
+  if (cached) return cached;
+
+  const inflight = pendingMediaFetches.get(mediaId);
+  if (inflight) return inflight;
+
+  const fetchPromise = (async () => {
+    try {
+      const snap = await getDoc(doc(db, 'media', mediaId));
+      if (snap.exists()) {
+        const dataUrl = String(snap.data().dataUrl || '');
+        if (dataUrl) {
+          mediaCache.set(mediaId, dataUrl);
+          return dataUrl;
+        }
+      }
+      return '';
+    } catch {
+      return '';
+    } finally {
+      pendingMediaFetches.delete(mediaId);
+    }
+  })();
+
+  pendingMediaFetches.set(mediaId, fetchPromise);
+  return fetchPromise;
+}
+
+async function compressImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
+
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
-      const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
-      const targetW = Math.max(1, Math.round(img.width * scale));
-      const targetH = Math.max(1, Math.round(img.height * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        resolve(file);
-        return;
+      const attempts = [
+        { maxDim: 960, quality: 0.8 },
+        { maxDim: 800, quality: 0.72 },
+        { maxDim: 640, quality: 0.65 },
+        { maxDim: 480, quality: 0.6 },
+      ];
+
+      for (const { maxDim, quality } of attempts) {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const targetW = Math.max(1, Math.round(img.width * scale));
+        const targetH = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context unavailable.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        if (dataUrl.length <= 340000) {
+          resolve(dataUrl);
+          return;
+        }
       }
-      ctx.drawImage(img, 0, 0, targetW, targetH);
-      canvas.toBlob(
-        (blob) => {
-          resolve(blob || file);
-        },
-        'image/jpeg',
-        0.86
-      );
+
+      reject(new Error('Image is too large even after compression. Please choose a smaller photo.'));
     };
+
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      resolve(file);
+      reject(new Error('Could not read the selected image file.'));
     };
+
     img.src = objectUrl;
   });
 }
@@ -148,10 +203,27 @@ export async function uploadAdminPhoto(
   file: File,
   folder: 'products' | 'site'
 ): Promise<string> {
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 60) || 'photo.jpg';
-  const optimized = await optimizeImageBlob(file);
-  const path = `luckybell/${folder}/${Date.now()}-${safeName.replace(/\.[^.]+$/, '')}.jpg`;
-  const storageRef = ref(storage, path);
-  await uploadBytes(storageRef, optimized, { contentType: 'image/jpeg' });
-  return getDownloadURL(storageRef);
+  const uid = auth.currentUser?.uid;
+  if (!uid) {
+    throw new Error('You must be signed in as a verified admin to upload photos.');
+  }
+
+  const dataUrl = await compressImageToDataUrl(file);
+  const rand = Math.random().toString(36).slice(2, 8);
+  const mediaId = `img_${folder}_${Date.now()}_${rand}`;
+  const cleanFileName = (file.name || 'photo.jpg').slice(0, 120);
+
+  try {
+    await setDoc(doc(db, 'media', mediaId), {
+      dataUrl,
+      fileName: cleanFileName,
+      createdAt: serverTimestamp(),
+      createdBy: uid,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `media/${mediaId}`);
+  }
+
+  mediaCache.set(mediaId, dataUrl);
+  return `media://${mediaId}`;
 }

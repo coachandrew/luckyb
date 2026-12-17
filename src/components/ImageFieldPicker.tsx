@@ -28,17 +28,12 @@ export function ImageFieldPicker({
     setUploading(true);
 
     try {
-      const downloadUrl = await uploadAdminPhoto(file, folder);
-      onChange(downloadUrl);
+      const mediaRef = await uploadAdminPhoto(file, folder);
+      onChange(mediaRef);
     } catch (err) {
-      const rawMsg = err instanceof Error ? err.message : String(err);
-      if (rawMsg.includes('unauthorized') || rawMsg.includes('permission') || rawMsg.includes('storage/')) {
-        setUploadError(
-          'Firebase Storage upload was blocked. Enable Storage in Firebase Console (gen-lang-client-0117641443 → Storage) and allow authenticated writes, or paste a public HTTPS image URL below.'
-        );
-      } else {
-        setUploadError(rawMsg || 'Photo upload failed.');
-      }
+      setUploadError(
+        err instanceof Error ? err.message : 'Photo upload failed.'
+      );
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
@@ -66,7 +61,7 @@ export function ImageFieldPicker({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 transition-colors"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>{uploading ? 'Uploading...' : 'Upload Photo'}</span>
+            <span>{uploading ? 'Optimizing & Saving...' : 'Upload Photo'}</span>
           </button>
         </div>
       </div>
@@ -104,14 +99,14 @@ export function ImageFieldPicker({
 
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">
-              Image URL
+              Image URL or Uploaded Photo Reference
             </label>
             <input
               type="text"
               maxLength={512}
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="https://... or /src/assets/images/..."
+              placeholder="https://..., media://..., or /src/assets/images/..."
               className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg bg-white"
             />
           </div>

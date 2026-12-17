@@ -60,6 +60,7 @@ import type {
   SiteSectionKey,
 } from '../types';
 import { ImageFieldPicker } from './ImageFieldPicker';
+import { ResilientImage } from './ResilientImage';
 
 interface AdminConsoleProps {
   isOpen: boolean;
@@ -1305,12 +1306,14 @@ export function AdminConsole({
                             className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                           >
                             <div className="flex items-center gap-4">
-                              <img
-                                src={p.imageUrl}
-                                alt={p.name.en}
-                                referrerPolicy="no-referrer"
-                                className="w-16 h-12 object-cover rounded-lg border border-slate-200 bg-slate-100 shrink-0"
-                              />
+                              <div className="w-16 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                                <ResilientImage
+                                  src={p.imageUrl}
+                                  alt={p.name.en}
+                                  fallbackTitle={p.sku}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
                               <div>
                                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                                   <span className="font-mono text-slate-700">{p.sku}</span>

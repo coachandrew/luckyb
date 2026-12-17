@@ -220,6 +220,16 @@ service cloud.firestore {
       allow delete: if isValidId(uid) && isAdmin();
     }
 
+    function isValidMedia(data) {
+      return data.keys().hasAll(['dataUrl', 'fileName', 'createdAt', 'createdBy'])
+        && data.keys().hasOnly(['dataUrl', 'fileName', 'createdAt', 'createdBy'])
+        && data.dataUrl is string && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 350000
+        && data.dataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120
+        && data.createdAt is timestamp
+        && data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128;
+    }
+
     // 6. Admin pre-approved email allowlist
     match /adminEmails/{emailId} {
       allow get: if isValidEmailId(emailId) && isAdmin();
@@ -231,6 +241,18 @@ service cloud.firestore {
         && isAdmin();
       allow update: if false;
       allow delete: if isValidEmailId(emailId) && isAdmin();
+    }
+
+    // 7. Admin-uploaded compressed media assets (free Spark-tier alternative to paid Storage)
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isAdmin();
+      allow create: if isValidId(mediaId)
+        && isValidMedia(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(mediaId) && isAdmin();
     }
   }
 }

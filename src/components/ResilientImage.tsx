@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Package } from 'lucide-react';
+import { resolveMediaUrl } from '../lib/firebase';
 
 interface ResilientImageProps {
   src: string;
@@ -9,9 +10,40 @@ interface ResilientImageProps {
 }
 
 export function ResilientImage({ src, alt, className = '', fallbackTitle }: ResilientImageProps) {
+  const [resolvedSrc, setResolvedSrc] = useState<string>(() =>
+    src && !src.startsWith('media://') ? src : ''
+  );
   const [failed, setFailed] = useState(false);
 
-  if (!src || failed) {
+  useEffect(() => {
+    let cancelled = false;
+    setFailed(false);
+
+    if (!src) {
+      setResolvedSrc('');
+      return;
+    }
+
+    if (!src.startsWith('media://')) {
+      setResolvedSrc(src);
+      return;
+    }
+
+    void resolveMediaUrl(src).then((url) => {
+      if (cancelled) return;
+      if (!url) {
+        setFailed(true);
+      } else {
+        setResolvedSrc(url);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  if (!src || failed || !resolvedSrc) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500 p-6 text-center ${className}`}
@@ -28,7 +60,7 @@ export function ResilientImage({ src, alt, className = '', fallbackTitle }: Resi
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

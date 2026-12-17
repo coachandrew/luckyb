@@ -248,6 +248,32 @@
         }
       },
       "required": ["email", "role", "addedAt", "addedBy"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Compressed image uploaded by an admin without requiring paid Firebase Storage.",
+      "type": "object",
+      "properties": {
+        "dataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 350000
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["dataUrl", "fileName", "createdAt", "createdBy"]
     }
   },
   "firestore": {
@@ -286,6 +312,12 @@
         "$ref": "#/entities/AdminEmail"
       },
       "description": "Stores email-keyed pre-approved admin privileges (requires verified email token)."
+    },
+    "/media/{mediaId}": {
+      "schema": {
+        "$ref": "#/entities/MediaAsset"
+      },
+      "description": "Stores compressed admin-uploaded photos referenced via media://{mediaId}."
     }
   }
 }
