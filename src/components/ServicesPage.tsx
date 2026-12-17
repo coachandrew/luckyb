@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import type { UILabels } from '../data/translations';
 import { pickLocalized, type Language, type SiteSection } from '../types';
 import type { PageRoute } from './HomePage';
+import { ResilientImage } from './ResilientImage';
 
 interface ServicesPageProps {
   lang: Language;
@@ -23,20 +24,31 @@ export function ServicesPage({
   return (
     <section className="py-12 lg:py-16 bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pb-10 mb-10 border-b border-slate-200 items-end">
-          <div className="lg:col-span-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pb-10 mb-10 border-b border-slate-200 items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-center">
             <p className="text-xs font-semibold text-amber-700 mb-2">
               {labels.services.kicker}
             </p>
-            <h1 className="text-3xl sm:text-4xl font-display font-bold text-slate-900 tracking-tight text-balance">
+            <h1 className="text-3xl sm:text-4xl font-display font-bold text-slate-900 tracking-tight text-balance mb-4">
               {servicesTitle}
             </h1>
-          </div>
-          <div className="lg:col-span-6 space-y-3">
-            <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed mb-3">
               {servicesSubtitle}
             </p>
             <p className="text-sm text-slate-500 leading-relaxed">{servicesBody}</p>
+          </div>
+          <div className="lg:col-span-6">
+            <div className="h-full min-h-[240px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+              <ResilientImage
+                src={
+                  servicesSection.meta?.servicesImageUrl ||
+                  '/src/assets/images/services_prototyping_tooling_1797528091352.jpg'
+                }
+                alt={servicesTitle}
+                fallbackTitle="CNC Tooling & PU Foam Prototyping"
+                className="w-full h-full object-cover aspect-[16/9] lg:aspect-auto"
+              />
+            </div>
           </div>
         </div>
 

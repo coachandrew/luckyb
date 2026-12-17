@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import type { UILabels } from '../data/translations';
 import { pickLocalized, type Language, type SiteSection } from '../types';
 import type { PageRoute } from './HomePage';
+import { ResilientImage } from './ResilientImage';
 
 interface AboutPageProps {
   lang: Language;
@@ -35,6 +36,18 @@ export function AboutPage({ lang, labels, aboutSection, onNavigate }: AboutPageP
           </div>
 
           <div className="lg:col-span-5 space-y-6">
+            <div className="aspect-[4/3] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+              <ResilientImage
+                src={
+                  aboutSection.meta?.aboutImageUrl ||
+                  '/src/assets/images/about_corporate_craftsmanship_1797528091388.jpg'
+                }
+                alt={aboutTitle}
+                fallbackTitle="Lucky Bell Showroom"
+                className="w-full h-full object-cover"
+              />
+            </div>
+
             {aboutHighlights && (
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-6">
                 <p className="text-xs font-semibold text-amber-700 mb-2">

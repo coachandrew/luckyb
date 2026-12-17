@@ -59,6 +59,7 @@ import type {
   SiteSection,
   SiteSectionKey,
 } from '../types';
+import { ImageFieldPicker } from './ImageFieldPicker';
 
 interface AdminConsoleProps {
   isOpen: boolean;
@@ -429,7 +430,11 @@ export function AdminConsole({
       'addressZhHK',
       'addressZhCN',
       'heroImageUrl',
+      'aboutImageUrl',
+      'servicesImageUrl',
       'labImageUrl',
+      'zhaoqingImageUrl',
+      'indiaImageUrl',
       'establishedYear',
     ];
     const cleanMeta: Record<string, string> = {};
@@ -1085,41 +1090,14 @@ export function AdminConsole({
                         </div>
                       </div>
 
-                      {/* Image Selector */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            Preset Studio Image
-                          </label>
-                          <select
-                            value={editingProduct.imageUrl}
-                            onChange={(e) =>
-                              setEditingProduct({ ...editingProduct, imageUrl: e.target.value })
-                            }
-                            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
-                          >
-                            {CURATED_IMAGES.map((img) => (
-                              <option key={img.url} value={img.url}>
-                                {img.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            Or Custom Image URL
-                          </label>
-                          <input
-                            type="text"
-                            maxLength={512}
-                            value={editingProduct.imageUrl}
-                            onChange={(e) =>
-                              setEditingProduct({ ...editingProduct, imageUrl: e.target.value })
-                            }
-                            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                          />
-                        </div>
-                      </div>
+                      <ImageFieldPicker
+                        label="Product Photo"
+                        value={editingProduct.imageUrl}
+                        onChange={(nextUrl) =>
+                          setEditingProduct({ ...editingProduct, imageUrl: nextUrl })
+                        }
+                        folder="products"
+                      />
 
                       {/* Tri-Lingo Fields */}
                       <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/50">
@@ -1510,6 +1488,86 @@ export function AdminConsole({
                             })
                           }
                           className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                    )}
+
+                    {selectedSectionKey === 'hero' && (
+                      <ImageFieldPicker
+                        label="Hero Banner Photo"
+                        value={sectionDraft.meta?.heroImageUrl || ''}
+                        onChange={(nextUrl) =>
+                          setSectionDraft({
+                            ...sectionDraft,
+                            meta: { ...sectionDraft.meta, heroImageUrl: nextUrl },
+                          })
+                        }
+                        folder="site"
+                      />
+                    )}
+
+                    {selectedSectionKey === 'about' && (
+                      <ImageFieldPicker
+                        label="About Us Showroom Photo"
+                        value={sectionDraft.meta?.aboutImageUrl || ''}
+                        onChange={(nextUrl) =>
+                          setSectionDraft({
+                            ...sectionDraft,
+                            meta: { ...sectionDraft.meta, aboutImageUrl: nextUrl },
+                          })
+                        }
+                        folder="site"
+                      />
+                    )}
+
+                    {selectedSectionKey === 'services' && (
+                      <ImageFieldPicker
+                        label="Services Tooling & Prototyping Photo"
+                        value={sectionDraft.meta?.servicesImageUrl || ''}
+                        onChange={(nextUrl) =>
+                          setSectionDraft({
+                            ...sectionDraft,
+                            meta: { ...sectionDraft.meta, servicesImageUrl: nextUrl },
+                          })
+                        }
+                        folder="site"
+                      />
+                    )}
+
+                    {selectedSectionKey === 'facilities' && (
+                      <div className="space-y-4 pt-2 border-t border-slate-200">
+                        <ImageFieldPicker
+                          label="CNAS Chemical & Physical Lab Photo"
+                          value={sectionDraft.meta?.labImageUrl || ''}
+                          onChange={(nextUrl) =>
+                            setSectionDraft({
+                              ...sectionDraft,
+                              meta: { ...sectionDraft.meta, labImageUrl: nextUrl },
+                            })
+                          }
+                          folder="site"
+                        />
+                        <ImageFieldPicker
+                          label="Top Chain Zhaoqing Plant Photo"
+                          value={sectionDraft.meta?.zhaoqingImageUrl || ''}
+                          onChange={(nextUrl) =>
+                            setSectionDraft({
+                              ...sectionDraft,
+                              meta: { ...sectionDraft.meta, zhaoqingImageUrl: nextUrl },
+                            })
+                          }
+                          folder="site"
+                        />
+                        <ImageFieldPicker
+                          label="Satish Toy Nashik India Plant Photo"
+                          value={sectionDraft.meta?.indiaImageUrl || ''}
+                          onChange={(nextUrl) =>
+                            setSectionDraft({
+                              ...sectionDraft,
+                              meta: { ...sectionDraft.meta, indiaImageUrl: nextUrl },
+                            })
+                          }
+                          folder="site"
                         />
                       </div>
                     )}

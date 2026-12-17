@@ -51,7 +51,7 @@ service cloud.firestore {
 
     function isValidSiteMeta(meta) {
       return meta is map
-        && meta.keys().hasOnly(['phone', 'fax', 'email', 'addressEn', 'addressZhHK', 'addressZhCN', 'heroImageUrl', 'labImageUrl', 'establishedYear'])
+        && meta.keys().hasOnly(['phone', 'fax', 'email', 'addressEn', 'addressZhHK', 'addressZhCN', 'heroImageUrl', 'aboutImageUrl', 'servicesImageUrl', 'labImageUrl', 'zhaoqingImageUrl', 'indiaImageUrl', 'establishedYear'])
         && (!('phone' in meta) || (meta.phone is string && meta.phone.size() <= 120))
         && (!('fax' in meta) || (meta.fax is string && meta.fax.size() <= 120))
         && (!('email' in meta) || (meta.email is string && meta.email.size() <= 160))
@@ -59,7 +59,11 @@ service cloud.firestore {
         && (!('addressZhHK' in meta) || (meta.addressZhHK is string && meta.addressZhHK.size() <= 300))
         && (!('addressZhCN' in meta) || (meta.addressZhCN is string && meta.addressZhCN.size() <= 300))
         && (!('heroImageUrl' in meta) || (meta.heroImageUrl is string && meta.heroImageUrl.size() <= 512))
+        && (!('aboutImageUrl' in meta) || (meta.aboutImageUrl is string && meta.aboutImageUrl.size() <= 512))
+        && (!('servicesImageUrl' in meta) || (meta.servicesImageUrl is string && meta.servicesImageUrl.size() <= 512))
         && (!('labImageUrl' in meta) || (meta.labImageUrl is string && meta.labImageUrl.size() <= 512))
+        && (!('zhaoqingImageUrl' in meta) || (meta.zhaoqingImageUrl is string && meta.zhaoqingImageUrl.size() <= 512))
+        && (!('indiaImageUrl' in meta) || (meta.indiaImageUrl is string && meta.indiaImageUrl.size() <= 512))
         && (!('establishedYear' in meta) || (meta.establishedYear is string && meta.establishedYear.size() <= 20));
     }
 

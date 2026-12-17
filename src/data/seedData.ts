@@ -25,6 +25,22 @@ export const CURATED_IMAGES = [
     label: 'CNAS Chemical & Impact Lab',
     url: '/src/assets/images/facility_cnas_lab_1797518749776.jpg',
   },
+  {
+    label: 'Zhaoqing Injection & PU Molding Floor',
+    url: '/src/assets/images/facility_zhaoqing_plant_1797528090512.jpg',
+  },
+  {
+    label: 'Toy Assembly & Pad Printing Line',
+    url: '/src/assets/images/facility_india_assembly_1797528090681.jpg',
+  },
+  {
+    label: 'CNC Tooling & Foam Prototyping',
+    url: '/src/assets/images/services_prototyping_tooling_1797528091352.jpg',
+  },
+  {
+    label: 'Hong Kong Showroom Craftsmanship',
+    url: '/src/assets/images/about_corporate_craftsmanship_1797528091388.jpg',
+  },
 ];
 
 export const DEFAULT_SITE_SECTIONS: Record<SiteSectionKey, SiteSection> = {

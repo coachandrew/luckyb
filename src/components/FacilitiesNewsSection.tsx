@@ -70,23 +70,42 @@ export function FacilitiesNewsSection({
 
         {/* 3 Global Facilities */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-14 border-b border-slate-200">
-          {labels.facilities.locations.map((loc) => (
-            <div
-              key={loc.name}
-              className="border border-slate-200 rounded-xl p-6 bg-slate-50/50 flex flex-col justify-between"
-            >
-              <div>
-                <p className="text-xs font-medium text-amber-700 mb-1.5">{loc.location}</p>
-                <h3 className="text-base font-display font-semibold text-slate-900 mb-2">
-                  {loc.name}
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed mb-4">{loc.details}</p>
+          {labels.facilities.locations.map((loc, idx) => {
+            const facilityPhotos = [
+              labImageUrl,
+              facilitiesSection.meta?.zhaoqingImageUrl ||
+                '/src/assets/images/facility_zhaoqing_plant_1797528090512.jpg',
+              facilitiesSection.meta?.indiaImageUrl ||
+                '/src/assets/images/facility_india_assembly_1797528090681.jpg',
+            ];
+            return (
+              <div
+                key={loc.name}
+                className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50/50 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="aspect-[4/3] w-full bg-slate-100 border-b border-slate-200 overflow-hidden">
+                    <ResilientImage
+                      src={facilityPhotos[idx] || labImageUrl}
+                      alt={loc.name}
+                      fallbackTitle={loc.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-6">
+                    <p className="text-xs font-medium text-amber-700 mb-1.5">{loc.location}</p>
+                    <h3 className="text-base font-display font-semibold text-slate-900 mb-2">
+                      {loc.name}
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">{loc.details}</p>
+                  </div>
+                </div>
+                <p className="text-xs font-medium text-slate-500 px-6 py-3.5 border-t border-slate-200 bg-white">
+                  {loc.accreditations}
+                </p>
               </div>
-              <p className="text-xs font-medium text-slate-500 pt-3 border-t border-slate-200">
-                {loc.accreditations}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Corporate Milestones & News */}

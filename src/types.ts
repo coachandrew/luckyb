@@ -16,7 +16,11 @@ export interface SiteMeta {
   addressZhHK?: string;
   addressZhCN?: string;
   heroImageUrl?: string;
+  aboutImageUrl?: string;
+  servicesImageUrl?: string;
   labImageUrl?: string;
+  zhaoqingImageUrl?: string;
+  indiaImageUrl?: string;
   establishedYear?: string;
 }
 
